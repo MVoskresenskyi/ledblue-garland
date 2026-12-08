@@ -76,7 +76,7 @@ class App:
         ttk.Button(top, text="ВИМКНУТИ", command=lambda: self.g.power(False)).pack(side="left", padx=4)
         ttk.Button(top, text="Оновити стан", command=lambda: self.g.query()).pack(side="left", padx=4)
         big = ttk.Frame(root, padding=(8, 0, 8, 8)); big.pack(fill="x")
-        for txt, m in (("БІЛЕ", 0x26), ("КОЛЬОРОВЕ", 0x27), ("БІЛЕ ↔ КОЛЬОРОВЕ", 0x2B)):
+        for txt, m in (("БІЛЕ", 0x26), ("КОЛЬОРОВЕ", 0x27), ("БІЛЕ ↔ КОЛЬОРОВЕ", 0x2B), ("НАПІВКОЛЬОРОВЕ", 0x38)):
             tk.Button(big, text=txt, font=("Segoe UI", 14, "bold"), width=16, height=2,
                       command=lambda m=m: self.set_mode(m)).pack(side="left", padx=4)
 

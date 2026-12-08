@@ -26,6 +26,7 @@
   .white { background: #e9e6dc; color: #111; }
   .color { background: linear-gradient(120deg,#e5484d,#f2b84b,#46a758,#3e63dd,#8e4ec6); color:#fff; text-shadow:0 1px 2px #0008; }
   .mix { background: linear-gradient(90deg,#e9e6dc 0%,#e9e6dc 45%,#e5484d 55%,#3e63dd 100%); color:#111; }
+  .half { background: linear-gradient(90deg,#e9e6dc,#f0a6a0 50%,#9fb3f0); color:#111; }
   .active { outline: 3px solid var(--acc); outline-offset: 2px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
   .card label { display:flex; justify-content:space-between; font-size: 15px; margin-bottom: 8px; }
@@ -52,6 +53,9 @@
     <button class="big white" data-mode="26">БІЛЕ</button>
     <button class="big color" data-mode="27">КОЛЬОРОВЕ</button>
     <button class="big mix" data-mode="2b">БІЛЕ ↔ КОЛЬОР.</button>
+  </div>
+  <div class="row">
+    <button class="big half" data-mode="38">НАПІВКОЛЬОРОВЕ</button>
   </div>
   <div class="card">
     <label><span>Яскравість</span><span id="bval">255</span></label>
@@ -88,7 +92,7 @@ const MODES = {
   "35": "швидко блимає кольорове",
   "36": "швидко блимає біле / кольорове",
   "37": "як 0x38",
-  "38": "як 0x37"
+  "38": "напівкольорове"
 };
 
 let dev, wChar, mode = null, busy = Promise.resolve();
