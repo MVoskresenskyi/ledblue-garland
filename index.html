@@ -54,8 +54,9 @@
     <button class="big color" data-mode="27">КОЛЬОРОВЕ</button>
     <button class="big mix" data-mode="2b">БІЛЕ ↔ КОЛЬОР.</button>
   </div>
-  <div class="row">
+  <div class="row two">
     <button class="big half" id="half">НАПІВКОЛЬОРОВЕ</button>
+    <button class="big" data-mode="38">⏸ СТОП-КАДР</button>
   </div>
   <div class="card">
     <label><span>Яскравість</span><span id="bval">255</span></label>
@@ -92,7 +93,7 @@ const MODES = {
   "35": "швидко блимає кольорове",
   "36": "швидко блимає біле / кольорове",
   "37": "як 0x38",
-  "38": "напівкольорове (лише після кольорового)"
+  "38": "стоп-кадр поточного режиму"
 };
 
 let dev, wChar, mode = null, busy = Promise.resolve();
