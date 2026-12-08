@@ -78,7 +78,7 @@ class App:
         big = ttk.Frame(root, padding=(8, 0, 8, 8)); big.pack(fill="x")
         for txt, m in (("БІЛЕ", 0x26), ("КОЛЬОРОВЕ", 0x27), ("БІЛЕ ↔ КОЛЬОРОВЕ", 0x2B), ("НАПІВКОЛЬОРОВЕ", 0x38)):
             tk.Button(big, text=txt, font=("Segoe UI", 14, "bold"), width=16, height=2,
-                      command=lambda m=m: self.set_mode(m)).pack(side="left", padx=4)
+                      command=lambda m=m: self.half() if m == 0x38 else self.set_mode(m)).pack(side="left", padx=4)
 
         sp = ttk.Frame(root, padding=(8, 0)); sp.pack(fill="x")
         ttk.Label(sp, text="Яскравість (тьмяно … яскраво)").pack(side="left")
@@ -137,6 +137,11 @@ class App:
         self.labels[f"{m:02x}"] = name.strip()
         LABELS_FILE.write_text(json.dumps(self.labels, ensure_ascii=False, indent=1), "utf-8")
         self.refresh_label(m)
+
+    def half(self):
+        # 0x38 shows steady half-colour only when entered from a coloured mode
+        self.set_mode(0x27)
+        self.root.after(700, lambda: self.set_mode(0x38))
 
     def set_mode(self, m):
         self.cur_mode = m

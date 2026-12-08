@@ -55,7 +55,7 @@
     <button class="big mix" data-mode="2b">БІЛЕ ↔ КОЛЬОР.</button>
   </div>
   <div class="row">
-    <button class="big half" data-mode="38">НАПІВКОЛЬОРОВЕ</button>
+    <button class="big half" id="half">НАПІВКОЛЬОРОВЕ</button>
   </div>
   <div class="card">
     <label><span>Яскравість</span><span id="bval">255</span></label>
@@ -92,7 +92,7 @@ const MODES = {
   "35": "швидко блимає кольорове",
   "36": "швидко блимає біле / кольорове",
   "37": "як 0x38",
-  "38": "напівкольорове"
+  "38": "напівкольорове (лише після кольорового)"
 };
 
 let dev, wChar, mode = null, busy = Promise.resolve();
@@ -154,6 +154,8 @@ async function gatt() {
 $("#connect").onclick = () => (dev && !dev.gatt.connected && dev.gatt.connect) ? gatt().catch(e => status("Помилка: " + e.message)) : connect();
 document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => send(b.dataset.cmd).then(query));
 document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+// 0x38 shows steady half-colour only when entered from a coloured mode, so go via 0x27
+$("#half").onclick = async () => { setMode("27"); await busy; await new Promise(r => setTimeout(r, 500)); setMode("38"); };
 $("#bright").oninput = e => $("#bval").textContent = e.target.value;
 $("#bright").onchange = () => setMode(mode || "26");
 

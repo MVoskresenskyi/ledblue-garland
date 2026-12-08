@@ -14,6 +14,6 @@ Control for a cheap BLE Christmas garland (`LEDBlue-XXXXXXXX`, Triones-style pro
 | Query state | `EF 01 77` → `66 TT PP MM xx BR 00 00 00 00 VV 99` (PP `23` on / `24` off) |
 
 This firmware ignores static RGB (`56 …`) commands and has no speed control: the usual speed byte is brightness.
-Mode `0x26` = steady white, `0x27` = steady coloured, `0x38` = steady half-coloured. Labels for every mode are in `modes.json`.
+Mode `0x26` = steady white, `0x27` = steady coloured, `0x38` = steady half-coloured (only when entered from a coloured mode, e.g. via `0x27`). Labels for every mode are in `modes.json`.
 
 Helper scripts: `scan.py` (BLE scan), `gatt.py` (list services), `scan_modes.py` (step through mode codes with a big on-screen number).
