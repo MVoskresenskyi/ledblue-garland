@@ -1,5 +1,5 @@
 """Керування гірляндою LEDBlue-D73017E9 (протокол Triones). Запуск: py garland.py"""
-import asyncio, json, threading, pathlib, tkinter as tk
+import asyncio, json, threading, pathlib, time, tkinter as tk
 from tkinter import ttk, simpledialog
 from bleak import BleakClient, BleakScanner
 
@@ -70,6 +70,7 @@ class App:
         root.title("Гірлянда")
         self.labels = json.loads(LABELS_FILE.read_text("utf-8")) if LABELS_FILE.exists() else {}
         self.cur_mode = None
+        self.src, self.src_t, self.freeze_ms = None, 0.0, None  # for re-freezing with new brightness
 
         top = ttk.Frame(root, padding=8); top.pack(fill="x")
         ttk.Button(top, text="УВІМКНУТИ", command=lambda: self.g.power(True)).pack(side="left", padx=4)
@@ -138,17 +139,32 @@ class App:
         LABELS_FILE.write_text(json.dumps(self.labels, ensure_ascii=False, indent=1), "utf-8")
         self.refresh_label(m)
 
+    HALF_MS = 1500  # 0x2E breathing reaches half-colour after this long
+
     def half(self):
-        # 0x38 shows steady half-colour only when entered from a coloured mode
-        self.set_mode(0x27)
-        self.root.after(700, lambda: self.set_mode(0x38))
+        self.src, self.freeze_ms = 0x2E, self.HALF_MS
+        self.replay_freeze()
+
+    def replay_freeze(self):
+        """0x38 freezes the running mode; replay its source mode and freeze after the same delay."""
+        b = int(self.speed.get())
+        self.cur_mode = 0x38
+        self.g.mode(self.src, b)
+        self.root.after(self.freeze_ms, lambda: self.g.mode(0x38, b))
 
     def set_mode(self, m):
+        if m == 0x38:
+            if self.src is not None and self.freeze_ms is None:
+                self.freeze_ms = min(int((time.monotonic() - self.src_t) * 1000), 30000)
+        else:
+            self.src, self.src_t, self.freeze_ms = m, time.monotonic(), None
         self.cur_mode = m
         self.g.mode(m, int(self.speed.get()))
 
     def apply_speed(self):
-        if self.cur_mode is not None:
+        if self.cur_mode == 0x38 and self.src is not None and self.freeze_ms is not None:
+            self.replay_freeze()
+        elif self.cur_mode is not None:
             self.g.mode(self.cur_mode, int(self.speed.get()))
 
     def show_state(self, d):

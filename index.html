@@ -27,6 +27,7 @@
   .color { background: linear-gradient(120deg,#e5484d,#f2b84b,#46a758,#3e63dd,#8e4ec6); color:#fff; text-shadow:0 1px 2px #0008; }
   .mix { background: linear-gradient(90deg,#e9e6dc 0%,#e9e6dc 45%,#e5484d 55%,#3e63dd 100%); color:#111; }
   .half { background: linear-gradient(90deg,#e9e6dc,#f0a6a0 50%,#9fb3f0); color:#111; }
+  summary { cursor: pointer; color: var(--mut); }
   .active { outline: 3px solid var(--acc); outline-offset: 2px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
   .card label { display:flex; justify-content:space-between; font-size: 15px; margin-bottom: 8px; }
@@ -62,6 +63,12 @@
     <label><span>Яскравість</span><span id="bval">255</span></label>
     <input type="range" id="bright" min="1" max="255" value="255">
   </div>
+  <details class="card">
+    <summary>Налаштувати напівкольорове</summary>
+    <p class="note" style="margin-top:8px">Кнопка вмикає дихання 2E і зупиняє його через цей час. Якщо кадр не той, посуньте повзунок і натисніть кнопку ще раз.</p>
+    <label><span>Зупинити через</span><span id="hval"></span></label>
+    <input type="range" id="halfT" min="100" max="6000" step="50">
+  </details>
   <h2>Усі режими</h2>
   <div class="modes" id="modes"></div>
 </div>
@@ -92,7 +99,7 @@ const MODES = {
   "34": "швидко блимає біле",
   "35": "швидко блимає кольорове",
   "36": "швидко блимає біле / кольорове",
-  "37": "як 0x38",
+  "37": "як 38",
   "38": "стоп-кадр поточного режиму"
 };
 
@@ -112,7 +119,28 @@ function send(h) {
   return busy;
 }
 const query = () => send("ef0177");
-const setMode = m => { mode = m; send(`bb${m}${h2(+$("#bright").value)}44`).then(query); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sendMode = m => { mode = m; return send(`bb${m}${h2(+$("#bright").value)}44`); };
+
+// 0x38 freezes the running mode on its current frame. To change brightness of a frozen frame
+// we replay the source mode with the new brightness and freeze it after the same delay.
+let src = null, srcStart = 0, freezeAfter = null;
+async function play(m) {
+  await sendMode(m); src = m; srcStart = performance.now(); freezeAfter = null; query();
+}
+async function freeze() {
+  await sendMode("38");
+  if (src && freezeAfter === null) freezeAfter = Math.min(performance.now() - srcStart, 30000);
+  query();
+}
+async function replayFreeze() {
+  status("Ловлю кадр…");
+  await sendMode(src); await sleep(freezeAfter); await sendMode("38"); query();
+}
+const setMode = m => m === "38" ? freeze() : play(m);
+async function half() {
+  src = "2e"; freezeAfter = +$("#halfT").value; await replayFreeze();
+}
 
 function onState(e) {
   const d = new Uint8Array(e.target.value.buffer);
@@ -154,18 +182,22 @@ async function gatt() {
 
 $("#connect").onclick = () => (dev && !dev.gatt.connected && dev.gatt.connect) ? gatt().catch(e => status("Помилка: " + e.message)) : connect();
 document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => send(b.dataset.cmd).then(query));
-document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
-// 0x38 shows steady half-colour only when entered from a coloured mode, so go via 0x27
-$("#half").onclick = async () => { setMode("27"); await busy; await new Promise(r => setTimeout(r, 500)); setMode("38"); };
+$("#half").onclick = half;
+const halfT = $("#halfT");
+halfT.value = localStorage.getItem("halfT") || 1500;
+const showHalf = () => $("#hval").textContent = (halfT.value / 1000).toFixed(2) + " с";
+showHalf();
+halfT.oninput = () => { showHalf(); localStorage.setItem("halfT", halfT.value); };
 $("#bright").oninput = e => $("#bval").textContent = e.target.value;
-$("#bright").onchange = () => setMode(mode || "26");
+$("#bright").onchange = () => (mode === "38" && src && freezeAfter !== null) ? replayFreeze() : play(mode && mode !== "38" ? mode : "26");
 
 for (const [m, name] of Object.entries(MODES)) {
   const b = document.createElement("button");
   b.innerHTML = `<b>${m.toUpperCase()}</b>${name}`;
-  b.dataset.mode = m; b.onclick = () => setMode(m);
+  b.dataset.mode = m;
   $("#modes").append(b);
 }
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
 </script>
 </body>
 </html>
